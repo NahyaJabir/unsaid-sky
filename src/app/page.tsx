@@ -78,16 +78,21 @@ export default function LanternSanctuary() {
 
     const savedMine = localStorage.getItem("sanctuary_my_ids");
     if (savedMine) setMyIds(JSON.parse(savedMine));
+  }, []);
 
-    fetch("/api/lantern")
+  useEffect(() => {
+    setLanterns([]);
+    fetch(`/api/lantern?world=${theme}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.lanterns && data.lanterns.length > 0) {
           setLanterns(data.lanterns);
+        } else if (theme === "lanterns") {
+          setLanterns(STARTER_LANTERNS);
         }
       })
       .catch(() => {});
-  }, []);
+  }, [theme]);
 
   const handleResonate = async (lantern: Lantern) => {
     if (likedIds.includes(lantern.id) || myIds.includes(lantern.id)) return;
@@ -126,6 +131,7 @@ export default function LanternSanctuary() {
           message,
           hasFreeReflection: freeUsesLeft > 0,
           keepInSky,
+          world: theme,
         }),
       });
 
@@ -285,6 +291,14 @@ export default function LanternSanctuary() {
 
       {/* Floating Lanterns OR Fireflies Canvas */}
       <div className="relative h-[calc(100vh-100px)] w-full">
+        {lanterns.length === 0 && isForest && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center">
+            <p className="text-xs tracking-wide text-emerald-200/50">
+              The rainy forest is quiet tonight. Be the first to release a firefly.
+            </p>
+          </div>
+        )}
+
         {lanterns.map((lantern, index) => (
           <motion.button
             key={lantern.id}

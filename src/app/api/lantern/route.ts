@@ -9,23 +9,26 @@ const supabase = createClient(
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
-export async function GET() {
-  const { data, error } = await supabase
-    .from("lanterns")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(45);
-
-  if (error) {
-    console.error("Supabase GET error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+export async function GET(req: Request) {
+    const { searchParams } = new URL(req.url);
+    const world = searchParams.get("world") || "lanterns";
+  
+    const { data, error } = await supabase
+      .from("lanterns")
+      .select("*")
+      .eq("world", world)
+      .order("created_at", { ascending: false })
+      .limit(45);
+  
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ lanterns: data });
   }
-  return NextResponse.json({ lanterns: data });
-}
 
 export async function POST(req: Request) {
   try {
-    const { recipient, message, hasFreeReflection, keepInSky } = await req.json();
+    const { recipient, message, hasFreeReflection, keepInSky, world } = await req.json();
 
     if (!message || message.trim().length < 2) {
       return NextResponse.json({ error: "Message is too short." }, { status: 400 });
@@ -80,6 +83,7 @@ Message: "${message}"`;
       resonance: 1,
       x: Math.floor(Math.random() * 76) + 12,
       y: Math.floor(Math.random() * 62) + 14,
+      world: world || "lanterns",
     };
 
     if (!keepInSky) {
