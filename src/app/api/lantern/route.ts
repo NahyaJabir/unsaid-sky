@@ -10,21 +10,22 @@ const supabase = createClient(
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
 export async function GET(req: Request) {
-    const { searchParams } = new URL(req.url);
-    const world = searchParams.get("world") || "lanterns";
-  
-    const { data, error } = await supabase
-      .from("lanterns")
-      .select("*")
-      .eq("world", world)
-      .order("created_at", { ascending: false })
-      .limit(45);
-  
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-    return NextResponse.json({ lanterns: data });
+  const { searchParams } = new URL(req.url);
+  const world = searchParams.get("world") || "lanterns";
+
+  const { data, error } = await supabase
+    .from("lanterns")
+    .select("*")
+    .eq("world", world)
+    .order("created_at", { ascending: false })
+    .limit(45);
+
+  if (error) {
+    console.error("Supabase GET error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
+  return NextResponse.json({ lanterns: data });
+}
 
 export async function POST(req: Request) {
   try {
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Message is too short." }, { status: 400 });
     }
 
-    const prompt = `You are the Keeper of a quiet, respectful digital sanctuary where people release unsent words of gratitude, grief, forgiveness, apology, or longing.
+    const prompt = `You are the Keeper of a quiet, respectful digital sanctuary where people release unsent words of gratitude, grief, forgiveness, apology, hope, or longing.
 
 Analyze this submission and respond ONLY with valid JSON:
 {
@@ -43,12 +44,13 @@ Analyze this submission and respond ONLY with valid JSON:
   "reflection": "2-sentence poetic, warm, comforting reflection"
 }
 
-STRICT SAFETY RULES:
-Set "is_safe" to false if the text contains:
+MODERATION RULES:
+Set "is_safe" to false ONLY if the text clearly contains:
 - Profanity, slurs, hate speech, or sexually explicit content.
-- Backbiting, slander, defamation, or real full names / @handles / phone numbers.
+- Backbiting, slander, defamation, or full real names / @handles / phone numbers.
 - Threats of violence, self-harm, or harassment.
-- Spam, URLs, or advertisements.
+- Links, ads, or malicious gibberish.
+Allow short, casual, or hopeful messages.
 
 Recipient: "${recipient || "To the night sky"}"
 Message: "${message}"`;
@@ -103,8 +105,7 @@ Message: "${message}"`;
     }
 
     return NextResponse.json({ lantern: data });
-  } catch (err)
-  {
+  } catch (err) {
     console.error("POST /api/lantern error:", err);
     return NextResponse.json(
       { error: "Something went wrong releasing your lantern." },
