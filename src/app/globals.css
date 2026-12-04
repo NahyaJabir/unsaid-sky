@@ -21,3 +21,21 @@
 .animate-lantern {
   animation: floatSlow 6s ease-in-out infinite;
 }
+
+@keyframes rainFall {
+  0% {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+
+.animate-rain {
+  animation: rainFall 1.4s linear infinite;
+}
